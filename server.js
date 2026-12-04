@@ -1,20 +1,32 @@
-import app from './src/app.js';
-import dotenv from 'dotenv';
-import { connectDB }  from './src/config/db.js';
 
+import dotenv from 'dotenv';
 dotenv.config();
 
-function startServer() {
-  const PORT = process.env.PORT || 3000;
-  try{
-    connectDB();
-    app.listen(PORT, () => {
-        console.log(`Server is running on port ${PORT}`);       
-    });
- }catch(err){
-    console.error('Error starting the server:', err);
-    process.exit(1);
- }
+import app from './src/app.js';
+import { connectDB } from './src/config/db.js';
+import { Redisclient } from './src/config/redic.js';
+
+async function startServer() {
+
+    const PORT = process.env.PORT || 3000;
+
+    try {
+
+        await connectDB();
+
+        await Redisclient.connect();
+
+        app.listen(PORT, () => {
+            console.log(`Server is running on port ${PORT}`);
+        });
+
+    }
+    catch (err) {
+
+        console.error('Error starting the server:', err);
+
+        process.exit(1);
+    }
 
 }
 

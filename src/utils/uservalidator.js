@@ -1,21 +1,22 @@
-import validator from 'validator'
 
+import validator from 'validator';
 
-export const uservalidator = (data)=>{
+export const uservalidator = (data) => {
 
-    const mandatoryField = ['firstname', 'emaiId' , 'password'];
+    const mandatoryField = ['firstname','emailId', 'password'];
 
-    const IsAllowed = mandatoryField.every((k)=> Object.keys(data).includes(k));
+    const IsAllowed = mandatoryField.every((k) =>
+        Object.keys(data).includes(k)
+    );
 
-    if(!IsAllowed){
-        throw new Error("some field missing");
+    if (!IsAllowed) {
+        throw new Error("Some field missing");
     }
 
-    if(!validator.isEmail(data.emailId))
+    if (!validator.isEmail(data.emailId))
         throw new Error("Invalid email");
 
-    if(!validator.isStrongPassword(data.password))
-        throw new Error("Invalid email");
+    if (!validator.isStrongPassword(data.password))
+        throw new Error("Weak password");
 
-
-}
+};

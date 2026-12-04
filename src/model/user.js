@@ -40,9 +40,7 @@ const userSchema = new monggose.Schema({
     },
     password: {
         type: String,
-        required: true,
-        minlength: 8,
-        maxlength: 40,
+        required: true
     },
 },{timestamps: true});
 

@@ -1,87 +1,138 @@
-import e from "express";
-import { UserSchema } from "../model/user"
-import { uservalidator } from "../utils/uservalidator";
-import bcrypt from 'bcrypt'
-import jwt from 'jsonwebtoken'
 
-// register 
-export const register = async (req, res)=>{
+import { RedisClient } from "redis";
+import { UserSchema } from "../model/user.js";
+import { uservalidator } from "../utils/uservalidator.js";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
-    try{
+// register
+export const register = async (req, res) => {
 
-        //validate data 
-        uservalidator(req.body)
+    try {
 
-        const {firstname , emainId , password } = req.body;
+        // validate data
+        uservalidator(req.body);
 
-        req.body.password = await bcrypt.hash(password ,10)
-
-        //token create 
-        const user =  await UserSchema.create(req.body)
-        const token = jwt.sign(
-            {emainId: emainId,
-            _id:user._id
-            },
-            process.env.SECRET_KEY,
-            {expiresIn: 60*60}
-        )
-        res.cookies('token', token,{maxAge:60*60*1000})
-        res.Status(200).send("register complete")
-
-    }
-    catch(err){
-        res.Status(400).send('Error starting the server:', err);
-    }
-
-}
-
-
-// login 
-
-export const login = async (req , res)=>{
-
-    try{
-        const {emainId , password} = req.body;
-        if(!emainId)
-            throw new Error("Invalid Credentials");
-        if(!password)
-            throw new Error("Invalid Credentials");
-
-        const user = UserSchema.findOne({emaiId});
-
-        const match =await  bcrypt.compare(password , UserSchema.password)
-
-        if(!match)
-            throw new Error("Invalidd password")
-
-        //token create 
-        const token = jwt.sign(
-            {emainId: emainId,
-            _id:user._id
-            },
-            process.env.SECRET_KEY,
-            {expiresIn: 60*60}
-        )
-        res.cookies('token', token,{maxAge:60*60*1000})
-        res.Status(200).send("login Successfully")
+        const {firstname ,  emailId, password } = req.body;
         
+
+        req.body.password = await bcrypt.hash(password, 10);
+
+        // create user
+        const user = await UserSchema.create(req.body);
+
+        // token create
+        const token = jwt.sign(
+            {
+                emailId: emailId,
+                _id: user._id
+            },
+            process.env.SECRET_KEY,
+            { expiresIn: 60 * 60 }
+        );
+
+        res.cookie("token", token, {
+            maxAge: 60 * 60 * 1000,
+            httpOnly: true
+        });
+
+        res.status(201).send({
+            message: "User registered successfully"
+        });
+
     }
-    catch(err){
-        res.Status(401).send("errot :" +err)
+    catch (err) {
+        res.status(400).send({
+            message: err.message
+        });
     }
 
-}
+};
 
 
-//logout 
+// login
+export const login = async (req, res) => {
 
-//  export const logout = async( req , res )={
-//     try{
-//        const {token} =  res.cookies()
+    try {
 
-//     }
-//     catch(err){
-//         res.Status(401).send("error : "+err )
-//     }
+        const { emailId, password } = req.body;
 
-// }
+        if (!emailId)
+            throw new Error("Invalid Credentials");
+
+        if (!password)
+            throw new Error("Invalid Credentials");
+
+        const user = await UserSchema.findOne({ emailId });
+
+        if (!user)
+            throw new Error("Invalid Credentials");
+
+        const match = await bcrypt.compare(password, user.password);
+
+        if (!match)
+            throw new Error("Invalid Credentials");
+
+        // token create
+        const token = jwt.sign(
+            {
+                emailId: emailId,
+                _id: user._id
+            },
+            process.env.SECRET_KEY,
+            { expiresIn: 60 * 60 }
+        );
+
+        res.cookie("token", token, {
+            maxAge: 60 * 60 * 1000,
+            httpOnly: true
+        });
+
+        res.status(200).send({
+            message: "Login Successfully"
+        });
+
+    }
+    catch (err) {
+        res.status(401).send({
+            message: err.message
+        });
+    }
+
+};
+
+
+// logout
+export const logout = async (req, res) => {
+
+    try {
+        const token = req.cookies.token;
+        if (!token)
+            throw new Error("User already logged out");
+        const payload = jwt.decode(token);
+
+        // block token in Redis
+        await RedisClient.set(`token:${token}`, 'Blocked')
+        await RedisClient.expiresIn(`token:${token}`, payload.exp)
+        
+
+        // clear cookie
+        res.clearCookie("token", {
+            httpOnly: true
+        });
+
+        res.status(200).send({
+            message: "Logout Successfully"
+        });
+
+    }
+    catch (err) {
+        res.status(400).send({
+            message: err.message
+        });
+    }
+
+};
+
+
+
